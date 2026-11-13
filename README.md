@@ -42,7 +42,7 @@ To update the local caches for every instance under [deploy/](deploy), run:
 
 ```bash
 python -m app.populate_database \
-  --api http://127.0.0.1:8000 \
+  --api http://localhost:8080 \
   --drop-tables
 ```
 
@@ -51,7 +51,9 @@ python -m app.populate_database \
 Each instance is defined by a folder under the [`deploy/`](deploy) directory, containing a `config.ini` and an `nginx.conf`. The instance is selected with the `APP_CONFIG` environment variable, or `--config` when running [run.py](run.py). For example, to launch the Ireland instance for development:
 
 ```bash
-python run.py --config deploy/ie/config.ini
+python run.py \
+  --api http://localhost:8080 \
+  --config deploy/default/config.ini
 ```
 
 Each instance reads its own local SQLite cache from `data/`, named by `[app] cache` in its config, so multiple instances can run from the same checkout.

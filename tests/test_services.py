@@ -183,3 +183,45 @@ def test_term_rank_unnamed_terms_skip_id_substring_matches():
     assert services.term_rank(term=term, query="ind:fda:braftovi") == 1
     assert services.term_rank(term=term, query="ind:fda:braftovi:0") == 0
     assert services.term_rank(term={**term, "record_description": "Other text."}, query="braftovi") is None
+
+
+AFFILIATION_AGENTS = [
+    {"id": "agent:org:dfci", "name": "Dana-Farber Cancer Institute"},
+    {
+        "id": "agent:org:vanallenlab",
+        "name": "Van Allen lab",
+        "extensions": [{"name": "affiliation", "value": ["agent:org:dfci"]}],
+    },
+    {
+        "id": "agent:user:a",
+        "name": "A",
+        "extensions": [
+            {"name": "affiliation", "value": ["agent:org:vanallenlab", "agent:org:other"]},
+        ],
+    },
+    {"id": "agent:user:b", "name": "B"},
+]
+
+
+def test_affiliated_agent_ids_follows_nested_affiliations():
+    assert services.affiliated_agent_ids(
+        agents=AFFILIATION_AGENTS, organization_id="agent:org:dfci"
+    ) == ["agent:org:vanallenlab", "agent:user:a"]
+    assert services.affiliated_agent_ids(
+        agents=AFFILIATION_AGENTS, organization_id="agent:user:b"
+    ) == []
+
+
+def test_agent_affiliations_resolves_names_and_keeps_unknown_ids():
+    assert services.agent_affiliations(
+        agent=AFFILIATION_AGENTS[2], agents=AFFILIATION_AGENTS
+    ) == [
+        {"id": "agent:org:vanallenlab", "name": "Van Allen lab"},
+        {"id": "agent:org:other", "name": "agent:org:other"},
+    ]
+
+
+def test_get_organization_type():
+    agency = {"extensions": [{"name": "organizationType", "value": "regulatory agency"}]}
+    assert services.get_organization_type(agency) == "regulatory agency"
+    assert services.get_organization_type({"agentType": "person"}) is None

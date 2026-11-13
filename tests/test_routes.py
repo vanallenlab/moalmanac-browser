@@ -93,12 +93,13 @@ def test_unknown_organization_returns_404(client):
     assert response.status_code == 404
 
 
-def test_contributors_list_route_lists_user_contributors(client):
+def test_contributors_list_route_lists_people_with_affiliations(client):
     response = client.get("/contributors")
     assert response.status_code == 200
-    assert b'href="/contributors/agent:user:vanallenlab"' in response.data
     contributors_table = response.data.split(b'id="contributions-table-result"')[0]
-    assert b"/contributors/agent:org:" not in contributors_table
+    assert b'href="/contributors/agent:user:breardon"' in contributors_table
+    assert b'href="/contributors/agent:org:vanallenlab"' in contributors_table
+    assert b"/contributors/agent:org:fda" not in contributors_table
 
 
 def test_contributions_list_route_lists_contributions_from_all_contributors(client):
@@ -106,13 +107,13 @@ def test_contributions_list_route_lists_contributions_from_all_contributors(clie
     text = response.data.decode()
     assert 'id="contributions-table-result"' in text
     assert 'href="/contributors/agent:org:fda"' in text
-    assert 'href="/contributors/agent:user:vanallenlab"' in text
+    assert 'href="/contributors/agent:user:breardon"' in text
 
 
-def test_contributors_list_route_lists_only_contributor_contributions(client):
+def test_contributors_list_route_lists_only_person_contributions(client):
     response = client.get("/contributors")
     table = response.data.decode().split('id="contributions-table-result"')[1]
-    assert 'href="/contributors/agent:user:vanallenlab"' in table
+    assert 'href="/contributors/agent:user:breardon"' in table
     assert 'href="/contributors/agent:org:' not in table
 
 
@@ -123,15 +124,15 @@ def test_organizations_list_route_has_no_contributions_table(client):
 
 
 def test_contributor_detail_route_lists_contributed_records(client):
-    response = client.get("/contributors/agent:user:vanallenlab")
+    response = client.get("/contributors/agent:user:breardon")
     assert response.status_code == 200
-    assert b"Van Allen lab" in response.data
+    assert b"Brendan Reardon" in response.data
     assert b'href="/indications/ind:' in response.data
     assert b'href="/statements/stmt:' in response.data
 
 
 def test_contributor_detail_route_lists_one_row_per_contribution(client):
-    response = client.get("/contributors/agent:user:vanallenlab")
+    response = client.get("/contributors/agent:user:breardon")
     text = response.data.decode()
     assert "Initial access of FDA approvals" in text
     assert "Name or description" not in text
@@ -142,7 +143,29 @@ def test_contributor_detail_route_lists_one_row_per_contribution(client):
     assert text.count('href="/statements/stmt:fda:lynparza:6:0"') == 1
 
 
-def test_contributor_detail_route_redirects_organizations(client):
+def test_contributor_detail_route_lists_affiliations(client):
+    response = client.get("/contributors/agent:user:breardon")
+    text = response.data.decode().split('id="contributions-table-result"')[0]
+    assert 'href="/contributors/agent:org:vanallenlab"' in text
+    assert 'href="/contributors/agent:org:culhanelab"' in text
+
+
+def test_contributor_detail_route_for_group_lists_members_and_their_contributions(client):
+    response = client.get("/contributors/agent:org:dfci")
+    assert response.status_code == 200
+    header, table = response.data.decode().split('id="contributions-table-result"', 1)
+    # Direct members only: the lab, not the people in it.
+    assert 'href="/contributors/agent:org:vanallenlab"' in header
+    assert 'href="/contributors/agent:user:breardon"' not in header
+    # Contributions roll up through the lab to its people.
+    assert 'href="/contributors/agent:user:breardon"' in table
+    assert (
+        "agent_id=agent:org:dfci&amp;agent_id=agent:org:vanallenlab"
+        "&amp;agent_id=agent:user:breardon"
+    ) in header
+
+
+def test_contributor_detail_route_redirects_regulatory_agencies(client):
     response = client.get("/contributors/agent:org:fda")
     assert response.status_code == 302
     assert response.headers["Location"].endswith("/organizations/agent:org:fda")
@@ -166,7 +189,7 @@ def test_statement_detail_route_lists_contributions(client):
     response = client.get("/statements/stmt:ema:jemperli:0:0")
     assert response.status_code == 200
     assert b'id="contributions-table-result"' in response.data
-    assert b'href="/contributors/agent:user:vanallenlab"' in response.data
+    assert b'href="/contributors/agent:user:breardon"' in response.data
 
 
 def test_proposition_lists_absent_biomarkers_after_present(client):

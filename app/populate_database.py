@@ -658,7 +658,7 @@ class Requests:
 
     @classmethod
     def get_organizations(cls, root_url):
-        request = f"{root_url}/agents?agent_type=organization"
+        request = f"{root_url}/agents?organization_type=regulatory%20agency"
         response = cls.get_request(request=request)
         return cls.check_request(
             response=response,
