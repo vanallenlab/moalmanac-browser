@@ -225,3 +225,19 @@ def test_get_organization_type():
     agency = {"extensions": [{"name": "organizationType", "value": "regulatory agency"}]}
     assert services.get_organization_type(agency) == "regulatory agency"
     assert services.get_organization_type({"agentType": "person"}) is None
+
+
+def test_process_indication_requires_biomarker():
+    indication = load_fixture("indication.json")
+    others = [e for e in indication["extensions"] if e["name"] != "requires biomarker"]
+
+    for value in (True, False):
+        record = {
+            **indication,
+            "extensions": [*others, {"name": "requires biomarker", "value": value}],
+        }
+        assert services.process_indication(record=record)["requires_biomarker"] is value
+
+    # Records without the extension (e.g. from an older API) are treated as biomarker-defined.
+    record = {**indication, "extensions": others}
+    assert services.process_indication(record=record)["requires_biomarker"] is True
