@@ -207,6 +207,29 @@ def test_withdrawn_indication_detail_route_returns_200(client):
     assert b"Withdrawn" in response.data
 
 
+def test_indication_without_biomarker_shows_note_instead_of_propositions(client):
+    response = client.get("/indications/ind:ema:avastin:1")
+    assert response.status_code == 200
+    assert b"is not defined by a biomarker" in response.data
+    assert b"propositions-therapeutic-response-table-result" not in response.data
+
+
+def test_indication_with_biomarker_shows_propositions(client):
+    response = client.get("/indications/ind:fda:verzenio:0")
+    assert response.status_code == 200
+    assert b"is not defined by a biomarker" not in response.data
+    assert b"propositions-therapeutic-response-table-result" in response.data
+
+
+def test_indications_list_route_flags_indications_without_biomarker(client):
+    response = client.get("/indications")
+    assert response.status_code == 200
+    text = response.data.decode()
+    row = text[text.index('href="/indications/ind:ema:avastin:1"'):]
+    row = row[: row.index("</tr>")]
+    assert "No biomarker" in row
+
+
 def test_deprecated_document_detail_route_returns_200(client):
     response = client.get("/documents/doc:ema:gavreto")
     assert response.status_code == 200

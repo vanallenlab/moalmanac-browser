@@ -33,6 +33,53 @@ CONTRIBUTION_RECORD_ENDPOINTS = {
 TERM_LABEL_LENGTH = 120
 
 
+def affiliated_agent_ids(agents: list[dict], organization_id: str) -> list[str]:
+    """
+    Finds every agent affiliated with an organization, directly or through other
+    organizations (e.g. a person in a lab that belongs to an institute).
+
+    Args:
+        agents (list[dict]): Agent records from the API.
+        organization_id (str): The organization's agent id.
+
+    Returns:
+        list[str]: Ids of the affiliated agents, in the order they are reached.
+    """
+    members = collections.defaultdict(list)
+    for agent in agents:
+        for affiliation_id in get_affiliation_ids(agent):
+            members[affiliation_id].append(agent["id"])
+
+    found = []
+    pending = list(members.get(organization_id, []))
+    while pending:
+        agent_id = pending.pop(0)
+        if agent_id in found or agent_id == organization_id:
+            continue
+        found.append(agent_id)
+        pending.extend(members.get(agent_id, []))
+    return found
+
+
+def agent_affiliations(agent: dict, agents: list[dict]) -> list[dict]:
+    """
+    Resolves an agent's `affiliation` ids into {id, name} records.
+
+    Args:
+        agent (dict): An agent record from the API.
+        agents (list[dict]): Agent records from the API, used to look up names.
+
+    Returns:
+        list[dict]: One {id, name} record per affiliation, in the agent's order. An id
+            with no matching agent keeps the id as its name.
+    """
+    names = {record["id"]: record["name"] for record in agents}
+    return [
+        {"id": affiliation_id, "name": names.get(affiliation_id, affiliation_id)}
+        for affiliation_id in get_affiliation_ids(agent)
+    ]
+
+
 def append_field_from_matching_records(
     target_list: list[dict],
     source_list: list[dict],
@@ -364,6 +411,21 @@ def format_label(name: str):
     return name.replace("_", " ").capitalize()
 
 
+def get_affiliation_ids(agent: dict) -> list[str]:
+    """
+    Retrieves the agent ids an agent is affiliated with.
+
+    Args:
+        agent (dict): An agent record from the API.
+
+    Returns:
+        list[str]: The values of the agent's `affiliation` extension, or an empty list.
+    """
+    return get_extension_value(
+        list_of_extensions=agent.get("extensions") or [], name="affiliation", default=[]
+    )
+
+
 def get_extension(list_of_extensions: list, name: str):
     """
     Subsets `list_of_extensions` to retrieve the extension whose name matches `name`.
@@ -396,6 +458,21 @@ def get_extension_value(list_of_extensions: list, name: str, default=None):
     """
     matches = get_extension(list_of_extensions=list_of_extensions, name=name)
     return matches[0]["value"] if matches else default
+
+
+def get_organization_type(agent: dict) -> str | None:
+    """
+    Retrieves an organization's type, e.g. "regulatory agency" or "research group".
+
+    Args:
+        agent (dict): An agent record from the API.
+
+    Returns:
+        str | None: The value of the agent's `organizationType` extension, or None for people.
+    """
+    return get_extension_value(
+        list_of_extensions=agent.get("extensions") or [], name="organizationType"
+    )
 
 
 def short_agent_id(agent_id: str | None):
@@ -612,6 +689,11 @@ def process_indication(record: dict):
         "agent": agent,
         "status": get_extension_value(extensions, "status"),
         "statement_description": get_extension_value(extensions, "statement description"),
+        # False for non-precision indications curated as analogs for reimbursement; these
+        # have no statements. Defaults to True for records without the extension.
+        "requires_biomarker": get_extension_value(
+            extensions, "requires biomarker", default=True
+        ),
         "reimbursement_scheme": get_extension_value(extensions, "reimbursement_scheme"),
         "reimbursement_comment": get_extension_value(extensions, "reimbursement_comment"),
         "contributions": sort_contributions(contributions=record.get("contributions") or []),

@@ -7,14 +7,15 @@ Contributors | Molecular Oncology Almanac
 {% block content %}
   <br>
   <h2 class="title">Contributors</h2>
-  Contributors who have added or updated records in the Molecular Oncology Almanac.
+  People who have added or updated records in the Molecular Oncology Almanac, and the groups they are affiliated with.
   <br><br>
 
   <table id="contributors-table-result" class="table table-striped table-hover table-sm small w-100 dataTable">
     <thead>
       <tr>
-        <th style="width: 25%">Name</th>
-        <th style="width: 60%">Description</th>
+        <th style="width: 20%">Name</th>
+        <th style="width: 25%">Affiliations</th>
+        <th style="width: 40%">Description</th>
         <th style="width: 15%">Contributions</th>
       </tr>
     </thead>
@@ -23,6 +24,11 @@ Contributors | Molecular Oncology Almanac
         <tr>
           <td>
             <a href="{{ url_for('main.contributors', contributor_id=contributor.id) }}">{{ contributor.name }}</a>
+          </td>
+          <td>
+            {% for affiliation in contributor.affiliations %}
+              <a href="{{ url_for('main.contributors', contributor_id=affiliation.id) }}">{{ affiliation.name }}</a>{% if not loop.last %}, {% endif %}
+            {% endfor %}
           </td>
           <td>{{ contributor.description }}</td>
           <td>{{ contributor.contributions_count }}</td>

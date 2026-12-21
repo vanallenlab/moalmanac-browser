@@ -313,6 +313,11 @@ class Process:
             "status": services.get_extension_value(
                 list_of_extensions=record.get("extensions"), name="status"
             ),
+            "requires_biomarker": services.get_extension_value(
+                list_of_extensions=record.get("extensions"),
+                name="requires biomarker",
+                default=True,
+            ),
             "statement_id": statement_id,
         }
 
@@ -779,6 +784,7 @@ class SQL:
                 agent_id=record.get("agent_id"),
                 agent_name=record.get("agent_name"),
                 status=record.get("status"),
+                requires_biomarker=bool(record.get("requires_biomarker", True)),
                 statements_count=record.get("statements_count"),
             )
             session.add(indication)

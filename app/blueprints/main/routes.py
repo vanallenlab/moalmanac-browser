@@ -74,23 +74,45 @@ def contributions():
 def contributors(contributor_id: str | None = None):
     if contributor_id:
         record = requests.API.get_agent(agent_id=contributor_id)
-        if record.get("agentType") == "organization":
+        if services.get_organization_type(record) == "regulatory agency":
             return flask.redirect(
                 flask.url_for("main.organizations", organization_id=contributor_id)
             )
+        agents = requests.API.get_agents()
+        members = [
+            agent
+            for agent in agents
+            if contributor_id in services.get_affiliation_ids(agent)
+        ]
+        # A group's contributions are those of everyone affiliated with it, directly or
+        # through its member groups.
+        contributor_ids = [contributor_id] + services.affiliated_agent_ids(
+            agents=agents, organization_id=contributor_id
+        )
         contributions = requests.API.get_contributions(
-            filters=[("agent_id", contributor_id), ("include_records", "true")],
+            filters=[("agent_id", agent_id) for agent_id in contributor_ids]
+            + [("include_records", "true")],
         )
         return flask.render_template(
             template_name_or_list="contributor.html",
             contributor=record,
+            affiliations=services.agent_affiliations(agent=record, agents=agents),
+            members=sorted(members, key=lambda member: member["name"]),
+            contributions_query=services.build_query_string(
+                [("agent_id", agent_id) for agent_id in contributor_ids]
+            ),
             contributions=services.process_contributions(records=contributions),
         )
     else:
         contributions = requests.API.get_contributions(
-            filters=[("agent_type", "contributor"), ("include_records", "true")]
+            filters=[("agent_type", "person"), ("include_records", "true")]
         )
-        records = requests.API.get_agents(filters=[("agent_type", "contributor")])
+        agents = requests.API.get_agents()
+        records = [agent for agent in agents if agent.get("agentType") == "person"]
+        for record in records:
+            record["affiliations"] = services.agent_affiliations(
+                agent=record, agents=agents
+            )
         records = services.append_contributions_count(
             contributors=records,
             contributions=contributions,
@@ -261,9 +283,14 @@ def indications(indication_id: str | None = None):
         record = requests.API.get_indication(indication_id=indication_id)
         processed_record = services.process_indication(record=record)
 
-        indication_propositions = requests.API.get_search_results(
-            config_organization_filter=False,
-            filters=[("indication", indication_id)],
+        # Indications that do not require a biomarker have no statements by design.
+        indication_propositions = (
+            requests.API.get_search_results(
+                config_organization_filter=False,
+                filters=[("indication", indication_id)],
+            )
+            if processed_record["requires_biomarker"]
+            else []
         )
         processed_propositions = services.process_propositions(
             records=indication_propositions

@@ -77,6 +77,10 @@ class Indications(Base):
     agent_id = sqlalchemy.Column(sqlalchemy.String, nullable=False)
     agent_name = sqlalchemy.Column(sqlalchemy.String, nullable=False)
     status = sqlalchemy.Column(sqlalchemy.String, nullable=True)
+    # False for non-precision indications curated as analogs for reimbursement
+    requires_biomarker = sqlalchemy.Column(
+        sqlalchemy.Boolean, nullable=False, default=True
+    )
     statements_count = sqlalchemy.Column(sqlalchemy.Integer, nullable=False)
 
 class Statements(Base):

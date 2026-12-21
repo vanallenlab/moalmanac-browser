@@ -37,7 +37,7 @@ Approvals | Molecular Oncology Almanac
         </a>
       </td>
       <td><a href="{{ url_for('main.indications', indication_id=indication.id) }}">{{ indication.description }}</a></td>
-      <td>{{ indication.statements_count }}</td>
+      <td>{{ indication.statements_count }}{% if indication.requires_biomarker == false %} <span class="badge text-bg-secondary" title="Not defined by a biomarker; included as context for reimbursement">No biomarker</span>{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>

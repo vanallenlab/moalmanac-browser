@@ -43,11 +43,16 @@
 </div>
 
 <h4 class="subtitle">Therapeutic response</h4>
+{% if indication.requires_biomarker %}
 <p>Precision oncology relationships for therapeutic response derived from this regulatory approval.</p>
 
 {{ proposition_filters("#propositions-therapeutic-response-table-result", organizations, filter_options) }}
 
 {% include "search_table_therapeutic_response.html" %}
+{% else %}
+<p>This regulatory approval is not defined by a biomarker. It is included as context for reimbursement and
+  has no precision oncology statements.</p>
+{% endif %}
 <br>
 
 {% with contributions=indication.contributions %}

@@ -14,18 +14,38 @@
 </nav>
 <h2 class="title">{{ contributor.name }}</h2>
 <p>{{ contributor.description }}</p>
+{% if affiliations %}
+<p>
+  <strong>Affiliations:</strong>
+  {% for affiliation in affiliations %}
+    <a href="{{ url_for('main.contributors', contributor_id=affiliation.id) }}">{{ affiliation.name }}</a>{% if not loop.last %}, {% endif %}
+  {% endfor %}
+</p>
+{% endif %}
+{% if members %}
+<p>
+  <strong>Members:</strong>
+  {% for member in members %}
+    <a href="{{ url_for('main.contributors', contributor_id=member.id) }}">{{ member.name }}</a>{% if not loop.last %}, {% endif %}
+  {% endfor %}
+</p>
+{% endif %}
 
 <div class="d-flex justify-content-end mb-3">
-  <a href="{{ api_url }}/contributions?agent_id={{ contributor.id | api_id }}" target="_blank"
+  <a href="{{ api_url }}/contributions?{{ contributions_query }}" target="_blank"
     class="btn btn-outline-primary">
     View API
   </a>
 </div>
 
 <h4 class="subtitle">Contributions</h4>
+{% if contributor.agentType == 'organization' %}
+<p>Contributions from people affiliated with {{ contributor.name }}, with the records each one added or updated.</p>
+{% else %}
 <p>Contributions from {{ contributor.name }}, with the records each one added or updated.</p>
+{% endif %}
 
-{% with hide_contributor=true %}
+{% with hide_contributor=(contributor.agentType != 'organization') %}
 {% include "contributions_by_contributor_table.html" %}
 {% endwith %}
 {% endblock %}
